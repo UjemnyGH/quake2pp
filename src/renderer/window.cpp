@@ -218,8 +218,6 @@ q2pp::Window& q2pp::Window::run(int width, int height) {
     glfwPollEvents();
 
     lateUpdate();
-
-    mWindowAfterResize = false;
   }
 
   Vulkan::waitForIdle();
@@ -261,7 +259,7 @@ size_t q2pp::Window::getFrameSync() {
 }
 
 bool q2pp::Window::isWindowResized() {
-  return mWindowAfterResize;
+  return std::exchange(mWindowAfterResize, false);
 }
 
 GLFWwindow* q2pp::Window::getWindow() {

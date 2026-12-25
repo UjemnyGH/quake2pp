@@ -13,8 +13,7 @@ q2pp::Buffer& q2pp::Buffer::create(vk::DeviceSize size, vk::BufferUsageFlags fla
 
   vk::MemoryAllocateInfo allocInfo{};
   allocInfo
-    .setAllocationSize(size)
-    .setMemoryTypeIndex(findBufferMemoryType(size, mBuffer, properties));
+    .setMemoryTypeIndex(findBufferMemoryType(allocInfo.allocationSize, mBuffer, properties));
 
   mBufferMemory = Vulkan::device().allocateMemory(allocInfo);
 
@@ -64,7 +63,9 @@ q2pp::Buffer& q2pp::Buffer::createVertexBuffer(vk::CommandPool const &rCmdPool, 
   cmd.end();
 
   submitCommandBuffer(rQueue, cmd);
-  
+ 
+  Vulkan::waitForIdle();
+
   Vulkan::device().freeCommandBuffers(rCmdPool, 1, &cmd);
 
   stage.destroy();
@@ -72,15 +73,15 @@ q2pp::Buffer& q2pp::Buffer::createVertexBuffer(vk::CommandPool const &rCmdPool, 
   return *this;
 }
 
-vk::Buffer q2pp::Buffer::getBuffer() {
+vk::Buffer& q2pp::Buffer::getBuffer() {
   return mBuffer;
 }
 
-vk::DeviceMemory q2pp::Buffer::getMemory() {
+vk::DeviceMemory& q2pp::Buffer::getMemory() {
   return mBufferMemory;
 }
 
-vk::DeviceSize q2pp::Buffer::getSize() {
+vk::DeviceSize& q2pp::Buffer::getSize() {
   return mBufferInfo.size;
 }
 

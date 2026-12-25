@@ -509,7 +509,7 @@ q2pp::Vulkan& q2pp::Vulkan::pickGPU() {
     if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eCompute /*&& mTransferQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex*/)
       mComputeQueueIndex = selectedQueueIndex;
 
-    if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eTransfer /*&& mComputeQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex*/)
+    if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eTransfer/* && mComputeQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex*/)
       mTransferQueueIndex = selectedQueueIndex;
 
     if(mGraphicsQueueIndex != UINT32_MAX && mComputeQueueIndex != UINT32_MAX && mTransferQueueIndex != UINT32_MAX)
@@ -534,16 +534,20 @@ q2pp::Vulkan& q2pp::Vulkan::createDevice() {
     .setPQueuePriorities(&mDeviceQueuePriority)
     .setQueueCount(1)
     .setQueueFamilyIndex(mGraphicsQueueIndex);
+  
+  if(mGraphicsQueueIndex != mComputeQueueIndex) {
+    mDeviceQueueInfos[1]
+      .setPQueuePriorities(&mDeviceQueuePriority)
+      .setQueueCount(1)
+      .setQueueFamilyIndex(mComputeQueueIndex);
+  }
 
-  mDeviceQueueInfos[1]
-    .setPQueuePriorities(&mDeviceQueuePriority)
-    .setQueueCount(1)
-    .setQueueFamilyIndex(mComputeQueueIndex);
-
-  mDeviceQueueInfos[2]
-    .setPQueuePriorities(&mDeviceQueuePriority)
-    .setQueueCount(1)
-    .setQueueFamilyIndex(mTransferQueueIndex);
+  if(mGraphicsQueueIndex != mTransferQueueIndex) {
+    mDeviceQueueInfos[2]
+      .setPQueuePriorities(&mDeviceQueuePriority)
+      .setQueueCount(1)
+      .setQueueFamilyIndex(mTransferQueueIndex);
+  }
 
   vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT extendedDynamicStatefeatures{};
   extendedDynamicStatefeatures
@@ -562,7 +566,7 @@ q2pp::Vulkan& q2pp::Vulkan::createDevice() {
   deviceInfo
     .setPNext(&features2)
     .setPEnabledFeatures(nullptr)
-    .setQueueCreateInfoCount(static_cast<uint32_t>(mDeviceQueueInfos.size()))
+    .setQueueCreateInfoCount(1U + (mComputeQueueIndex != mGraphicsQueueIndex ? 1U : 0U) + (mTransferQueueIndex != mGraphicsQueueIndex ? 1U : 0U))
     .setPQueueCreateInfos(&mDeviceQueueInfos[0])
     .setEnabledExtensionCount(mDeviceEnabledExtensions.empty() ? 0 : static_cast<uint32_t>(mDeviceEnabledExtensions.size()));
 
@@ -572,8 +576,16 @@ q2pp::Vulkan& q2pp::Vulkan::createDevice() {
     std::cout << "ERR: Cannot create device" << std::endl;
 
   mDevice.getQueue(mGraphicsQueueIndex, 0, &mGraphicsQueue);
-  mDevice.getQueue(mComputeQueueIndex, 0, &mComputeQueue);
-  mDevice.getQueue(mTransferQueueIndex, 0, &mTransferQueue);
+
+  if(mGraphicsQueueIndex != mComputeQueueIndex)
+    mDevice.getQueue(mComputeQueueIndex, 1, &mComputeQueue);
+  else
+    mComputeQueue = mGraphicsQueue;
+
+  if(mGraphicsQueueIndex != mTransferQueueIndex)
+    mDevice.getQueue(mTransferQueueIndex, 2, &mTransferQueue);
+  else
+    mTransferQueue = mGraphicsQueue;
 
   return *this;
 }

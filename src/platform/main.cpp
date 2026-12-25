@@ -5,14 +5,27 @@
 #include "../renderer/image.hpp"
 #include "../renderer/pipeline.hpp"
 #include "../renderer/shader.hpp"
+#include "../renderer/buffer.hpp"
+#include <cmath>
 
 class Wnd : public q2pp::Window {
 public:
   q2pp::GraphicsPipeline pipeline;
   q2pp::Shader vs, fs;
+  q2pp::Buffer buffer;
+  q2pp::Buffer uniform;
 
   vk::CommandPool cmdPool;
   std::vector<vk::CommandBuffer> cmd;
+
+  vk::DescriptorPool descPool;
+  vk::DescriptorSet descSet;
+
+  std::vector<float> vertices = {
+    0.0f, -0.5f, 1.0f, 0.0f, 0.0f,
+    0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+    -0.5f, 0.5f, 0.0f, 0.0f, 1.0f
+  };
 
   virtual void start() override {
     cmdPool = q2pp::createCommandPool(true, q2pp::Vulkan::graphicsQueueIndex());
@@ -21,22 +34,53 @@ public:
       cmd.push_back(q2pp::allocateCommandBuffer(cmdPool));
     }
 
-    vs.createShader("../shaders/basic_vert.spv", vk::ShaderStageFlagBits::eVertex, {});
+    vs.createShader("../shaders/basic_vert.spv", vk::ShaderStageFlagBits::eVertex, 
+        {vk::DescriptorSetLayoutBinding(0, vk::DescriptorType::eUniformBuffer, 1, vk::ShaderStageFlagBits::eVertex)});
     fs.createShader("../shaders/basic_frag.spv", vk::ShaderStageFlagBits::eFragment, {});
 
     pipeline
-      .setColorAttachmentFormat({q2pp::Vulkan::surfaceFormat().format})
+      .addInputBinding(vk::VertexInputBindingDescription(0, 5 * sizeof(float)))
+      .addInputAttribute(vk::VertexInputAttributeDescription(0, 0, vk::Format::eR32G32Sfloat, 0))
+      .addInputAttribute(vk::VertexInputAttributeDescription(1, 0, vk::Format::eR32G32B32Sfloat, sizeof(float) * 2))
+      .setColorAttachmentFormats({q2pp::Vulkan::surfaceFormat().format})
       .addShaderStage(vs.getShaderStageInfo())
       .addShaderStage(fs.getShaderStageInfo())
       .createLayout({vs.getSetLayout(), fs.getSetLayout()}, {})
-      .build(true);
+      .createPipeline(true);
+
+    uniform.create(sizeof(float), vk::BufferUsageFlagBits::eUniformBuffer, vk::MemoryPropertyFlagBits::eHostCoherent | vk::MemoryPropertyFlagBits::eHostVisible);
+
+    descPool = q2pp::createDescriptorPool({vk::DescriptorPoolSize(vs.getBindings()[0].descriptorType, vs.getBindings()[0].descriptorCount)}, 1);
+    descSet = q2pp::allocateDescriptorSets(descPool, {vs.getSetLayout()})[0];
+
+    vk::DescriptorBufferInfo bufInfo{};
+    bufInfo
+      .setBuffer(uniform.getBuffer())
+      .setOffset(0)
+      .setRange(VK_WHOLE_SIZE);
+
+    vk::WriteDescriptorSet writeSet{};
+    writeSet
+      .setDescriptorCount(1)
+      .setDstBinding(0)
+      .setDstSet(descSet)
+      .setPBufferInfo(&bufInfo)
+      .setDescriptorType(vk::DescriptorType::eUniformBuffer)
+      .setDstArrayElement(0);
+
+    q2pp::Vulkan::device().updateDescriptorSets(1, &writeSet, 0, nullptr);
+
+    buffer.createVertexBuffer(cmdPool, q2pp::Vulkan::graphicsQueue(), vertices.data(), vertices.size() * sizeof(vertices[0]));
   }
+
+  float counter = 0.0;
 
   virtual void update(uint32_t imageIndex, VkFence const &rFence, VkSemaphore const &rImageAcquired, VkSemaphore const &rRendered) override { 
     (void)imageIndex; (void)rFence; (void)rImageAcquired; (void)rRendered;
 
     if(isWindowResized()) {
       q2pp::Vulkan::device().freeCommandBuffers(cmdPool, (uint32_t)cmd.size(), cmd.data());
+      cmd.clear();
 
       for(size_t i = 0; i < getSwapchainImages().size(); i++) {
         cmd.push_back(q2pp::allocateCommandBuffer(cmdPool));
@@ -44,6 +88,13 @@ public:
     }
 
     q2pp::beginCommandBuffer(cmd[getFrameSync()], false);
+
+    counter += 0.01f;
+    float s = std::sin(counter) + 0.5f;
+    void *tmp;
+    uniform.map(&tmp, 0);
+    std::memcpy(tmp, &s, sizeof(float));
+    uniform.unmap();
 
     q2pp::Image image;
     image
@@ -77,7 +128,11 @@ public:
     cmd[getFrameSync()].setViewport(0, 1, &vp);
     cmd[getFrameSync()].setScissor(0, 1, &scissor);
 
-    cmd[getFrameSync()].draw(3, 1, 0, 0);
+    vk::DeviceSize offset = 0;
+    cmd[getFrameSync()].bindVertexBuffers(0, 1, &buffer.getBuffer(), &offset);
+    cmd[getFrameSync()].bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline.getPipelineLayout(), 0, 1, &descSet, 0, nullptr);
+    
+    cmd[getFrameSync()].draw((uint32_t)(vertices.size() / 5), 1, 0, 0);
 
     cmd[getFrameSync()].endRendering();
 

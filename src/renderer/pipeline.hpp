@@ -45,7 +45,7 @@ namespace q2pp {
 
     GraphicsPipeline& clearInput();
 
-    GraphicsPipeline& setColorAttachmentFormat(std::vector<vk::Format> const &rFormat);
+    GraphicsPipeline& setColorAttachmentFormats(std::vector<vk::Format> const &rFormat);
 
     GraphicsPipeline& addShaderStage(vk::PipelineShaderStageCreateInfo const &rShaderStage);
     
@@ -53,7 +53,7 @@ namespace q2pp {
 
     GraphicsPipeline& createLayout(std::vector<vk::DescriptorSetLayout> const &rLayouts, std::vector<vk::PushConstantRange> const &rPushConstants);
 
-    GraphicsPipeline& build(bool enableBlend, bool enableDepthTest = false);
+    GraphicsPipeline& createPipeline(bool enableBlend, bool enableDepthTest = false);
 
     vk::Pipeline getPipeline();
 

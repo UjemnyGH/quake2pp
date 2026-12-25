@@ -26,7 +26,7 @@ q2pp::GraphicsPipeline& q2pp::GraphicsPipeline::clearInput() {
   return *this;
 }
 
-q2pp::GraphicsPipeline& q2pp::GraphicsPipeline::setColorAttachmentFormat(std::vector<vk::Format> const &rFormat) {
+q2pp::GraphicsPipeline& q2pp::GraphicsPipeline::setColorAttachmentFormats(std::vector<vk::Format> const &rFormat) {
   mColorAttachmentFormats.clear();
   mColorAttachmentFormats.insert(mColorAttachmentFormats.cbegin(), rFormat.begin(), rFormat.end());
   
@@ -57,7 +57,7 @@ q2pp::GraphicsPipeline& q2pp::GraphicsPipeline::createLayout(std::vector<vk::Des
   return *this;
 }
 
-q2pp::GraphicsPipeline& q2pp::GraphicsPipeline::build(bool enableBlend, bool enableDepthTest) {
+q2pp::GraphicsPipeline& q2pp::GraphicsPipeline::createPipeline(bool enableBlend, bool enableDepthTest) {
   mDepthTestEnabled = enableDepthTest;
 
   mInputAssemblyState

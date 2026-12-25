@@ -21,11 +21,11 @@ namespace q2pp {
 
     Buffer& createVertexBuffer(vk::CommandPool const &rCmdPool, vk::Queue const &rQueue, void *pData, vk::DeviceSize size);
 
-    vk::Buffer getBuffer();
+    vk::Buffer& getBuffer();
 
-    vk::DeviceMemory getMemory();
+    vk::DeviceMemory& getMemory();
 
-    vk::DeviceSize getSize();
+    vk::DeviceSize& getSize();
 
     Buffer& destroy();
   };

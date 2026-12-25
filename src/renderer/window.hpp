@@ -10,6 +10,7 @@ namespace q2pp {
   class Window {
   private:
     bool mWindowResized;
+    bool mWindowAfterResize;
     size_t mWindowPerFrameSwapchainObject;
     uint32_t mImageIndex;
     int mWidth, mHeight;
@@ -54,6 +55,10 @@ namespace q2pp {
     int getWidth();
 
     int getHeight();
+
+    size_t getFrameSync();
+
+    bool isWindowResized();
 
     GLFWwindow* getWindow();
     

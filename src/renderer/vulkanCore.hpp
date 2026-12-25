@@ -6,6 +6,7 @@
 
 #include <vulkan/vulkan.hpp>
 #include <vector>
+#include <algorithm>
 
 namespace q2pp {
   class Vulkan {

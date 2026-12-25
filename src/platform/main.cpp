@@ -12,12 +12,14 @@ public:
   q2pp::Shader vs, fs;
 
   vk::CommandPool cmdPool;
-  vk::CommandBuffer cmd[2];
+  std::vector<vk::CommandBuffer> cmd;
 
   virtual void start() override {
     cmdPool = q2pp::createCommandPool(true, q2pp::Vulkan::graphicsQueueIndex());
-    cmd[0] = q2pp::allocateCommandBuffer(cmdPool);
-    cmd[1] = q2pp::allocateCommandBuffer(cmdPool);
+    
+    for(size_t i = 0; i < getSwapchainImages().size(); i++) {
+      cmd.push_back(q2pp::allocateCommandBuffer(cmdPool));
+    }
 
     vs.createShader("../shaders/basic_vert.spv", vk::ShaderStageFlagBits::eVertex, {});
     fs.createShader("../shaders/basic_frag.spv", vk::ShaderStageFlagBits::eFragment, {});
@@ -33,14 +35,20 @@ public:
   virtual void update(uint32_t imageIndex, VkFence const &rFence, VkSemaphore const &rImageAcquired, VkSemaphore const &rRendered) override { 
     (void)imageIndex; (void)rFence; (void)rImageAcquired; (void)rRendered;
 
-    //q2pp::Vulkan::device().resetCommandPool(cmdPool);
+    if(isWindowResized()) {
+      q2pp::Vulkan::device().freeCommandBuffers(cmdPool, (uint32_t)cmd.size(), cmd.data());
 
-    q2pp::beginCommandBuffer(cmd[imageIndex % 2], false);
+      for(size_t i = 0; i < getSwapchainImages().size(); i++) {
+        cmd.push_back(q2pp::allocateCommandBuffer(cmdPool));
+      }
+    }
+
+    q2pp::beginCommandBuffer(cmd[getFrameSync()], false);
 
     q2pp::Image image;
     image
       .fetchExternal(q2pp::Vulkan::surfaceFormat().format, vk::Extent3D((uint32_t)getWidth(), (uint32_t)getHeight(), 1), getCurrentSwapchainImage())
-      .transition(cmd[imageIndex % 2], vk::ImageLayout::eColorAttachmentOptimal, vk::AccessFlagBits2::eColorAttachmentWrite, vk::PipelineStageFlagBits2::eColorAttachmentOutput);
+      .transition(cmd[getFrameSync()], vk::ImageLayout::eColorAttachmentOptimal, vk::AccessFlagBits2::eColorAttachmentWrite, vk::PipelineStageFlagBits2::eColorAttachmentOutput);
 
     vk::RenderingAttachmentInfo attInfo{};
     attInfo
@@ -59,25 +67,25 @@ public:
       .setColorAttachmentCount(1)
       .setPColorAttachments(&attInfo);
 
-    cmd[imageIndex % 2].beginRendering(beginRendInfo);
+    cmd[getFrameSync()].beginRendering(beginRendInfo);
 
-    cmd[imageIndex % 2].bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline.getPipeline());
+    cmd[getFrameSync()].bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline.getPipeline());
 
     vk::Viewport vp{0.0f, 0.0f, (float)getWidth(), (float)getHeight(), 0.0f, 1.0f};
     vk::Rect2D scissor{{0, 0}, vk::Extent2D((uint32_t)getWidth(), (uint32_t)getHeight())};
 
-    cmd[imageIndex % 2].setViewport(0, 1, &vp);
-    cmd[imageIndex % 2].setScissor(0, 1, &scissor);
+    cmd[getFrameSync()].setViewport(0, 1, &vp);
+    cmd[getFrameSync()].setScissor(0, 1, &scissor);
 
-    cmd[imageIndex % 2].draw(3, 1, 0, 0);
+    cmd[getFrameSync()].draw(3, 1, 0, 0);
 
-    cmd[imageIndex % 2].endRendering();
+    cmd[getFrameSync()].endRendering();
 
-    image.transition(cmd[imageIndex % 2], vk::ImageLayout::ePresentSrcKHR, vk::AccessFlagBits2::eNone, vk::PipelineStageFlagBits2::eBottomOfPipe);
+    image.transition(cmd[getFrameSync()], vk::ImageLayout::ePresentSrcKHR, vk::AccessFlagBits2::eNone, vk::PipelineStageFlagBits2::eBottomOfPipe);
 
-    cmd[imageIndex % 2].end();
+    cmd[getFrameSync()].end();
 
-    q2pp::submitCommandBuffer(q2pp::Vulkan::graphicsQueue(), cmd[imageIndex % 2], rFence, rImageAcquired, rRendered);
+    q2pp::submitCommandBuffer(q2pp::Vulkan::graphicsQueue(), cmd[getFrameSync()], rFence, rImageAcquired, rRendered);
 
     image.destroy();
   }
@@ -88,7 +96,7 @@ public:
     vs.destroy();
     fs.destroy();
     pipeline.destroy();
-    q2pp::Vulkan::device().freeCommandBuffers(cmdPool, 2, cmd);
+    q2pp::Vulkan::device().freeCommandBuffers(cmdPool, (uint32_t)cmd.size(), cmd.data());
     q2pp::Vulkan::device().destroyCommandPool(cmdPool);
   }
 };

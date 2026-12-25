@@ -506,10 +506,10 @@ q2pp::Vulkan& q2pp::Vulkan::pickGPU() {
         mGraphicsQueueIndex = selectedQueueIndex;
     }
 
-    if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eCompute && mTransferQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex)
+    if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eCompute /*&& mTransferQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex*/)
       mComputeQueueIndex = selectedQueueIndex;
 
-    if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eTransfer && mComputeQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex)
+    if(queueFamilyProperty.queueFlags & vk::QueueFlagBits::eTransfer /*&& mComputeQueueIndex != selectedQueueIndex && mGraphicsQueueIndex != selectedQueueIndex*/)
       mTransferQueueIndex = selectedQueueIndex;
 
     if(mGraphicsQueueIndex != UINT32_MAX && mComputeQueueIndex != UINT32_MAX && mTransferQueueIndex != UINT32_MAX)
@@ -517,8 +517,6 @@ q2pp::Vulkan& q2pp::Vulkan::pickGPU() {
 
     selectedQueueIndex++;
   }
-
-  assert(mGraphicsQueueIndex != -1 && mComputeQueueIndex != -1 && mTransferQueueIndex != -1);
 
   if(mCheckSwapchainExtensionSupport) {
     selectPresentMode(vk::PresentModeKHR::eFifo);

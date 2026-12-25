@@ -141,12 +141,13 @@ q2pp::Window& q2pp::Window::run(int width, int height) {
 
   Vulkan::getVk()
 #if defined(VK_USE_PLATFORM_WIN32_KHR)
-    .graphicsRequiredExtensions(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
+    .graphicsRequiredExtensions(VK_KHR_WIN32_SURFACE_EXTENSION_NAME)
 #elif defined(VK_USE_PLATFORM_XLIB_KHR)
-    .graphicsRequiredExtensions(VK_KHR_XLIB_SURFACE_EXTENSION_NAME);
+    .graphicsRequiredExtensions(VK_KHR_XLIB_SURFACE_EXTENSION_NAME)
 #elif defined(VK_USE_PLATFORM_WAYLAND_KHR)
-    .graphicsRequiredExtensions(VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME);
+    .graphicsRequiredExtensions(VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME)
 #endif
+    ;
 
   Vulkan::getVk().enableDebugMessenger(false);
   Vulkan::getVk().createInstance();
@@ -184,6 +185,8 @@ q2pp::Window& q2pp::Window::run(int width, int height) {
 
       _recreateSwapchain();
 
+      mWindowAfterResize = true;
+
       continue;
     }
 
@@ -208,11 +211,15 @@ q2pp::Window& q2pp::Window::run(int width, int height) {
       Vulkan::refreshCapabilities();
 
       _recreateSwapchain();
+
+      mWindowAfterResize = true;
     }
 
     glfwPollEvents();
 
     lateUpdate();
+
+    mWindowAfterResize = false;
   }
 
   Vulkan::waitForIdle();
@@ -247,6 +254,14 @@ int q2pp::Window::getWidth() {
 
 int q2pp::Window::getHeight() {
   return mHeight;
+}
+
+size_t q2pp::Window::getFrameSync() {
+  return mWindowPerFrameSwapchainObject;
+}
+
+bool q2pp::Window::isWindowResized() {
+  return mWindowAfterResize;
 }
 
 GLFWwindow* q2pp::Window::getWindow() {

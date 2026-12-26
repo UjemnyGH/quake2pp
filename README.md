@@ -11,6 +11,10 @@ Quake 2 was perfect for the test case as it isn't demanging
 #### Also why C++ and not C?
 I wanted to use C, but C++ was easier to reason about and read through. That's it.<br>
 
+## Quake 2 files
+All Quake 2 source files used by this project are inside [src/quake2/](src/quake2/) folder. They are in unchanged form from original.<br>
+Files based on Quake 2 source code will be marked inside them at first line of code
+
 ## Why?
 I find bending silicon to my will amusing
 
@@ -27,3 +31,6 @@ There also no saved data from past frames. Everything is reconstructed in real t
 
 ## Currently available
 - Vulkan wrapper for convinience
+
+## License
+Original Quake 2 source code GNU GPL v2 [license](LICENSE)

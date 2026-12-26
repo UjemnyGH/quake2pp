@@ -6,9 +6,11 @@ So, I thought once <i>How hard would it be to make 3 lighting techniques that sh
 - Radiosity,
 - Photon Mapping and
 - Path tracing
+
 came to my mind. That's it.<br>
-Quake 2 was perfect for the test case as it isn't demanging
-#### Also why C++ and not C?
+Quake 2 was perfect for the test case as it isn't demanding
+
+##### Also why C++ and not C?
 I wanted to use C, but C++ was easier to reason about and read through. That's it.<br>
 
 ## Quake 2 files
